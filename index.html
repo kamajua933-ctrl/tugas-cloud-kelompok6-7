@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Aplikasi Toko Sederhana</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="p-4 bg-light">
+
+<div class="container bg-white p-4 rounded shadow">
+    <h2 class="mb-4 text-center">Kelompok 6-7 Gabung - Cloud Computing</h2>
+    
+    <div class="row mb-3">
+        <input type="hidden" id="inputId"> <div class="col-md-3">
+            <input type="text" id="inputNama" class="form-control" placeholder="Nama Barang">
+        </div>
+        <div class="col-md-3">
+            <input type="number" id="inputStok" class="form-control" placeholder="Stok">
+        </div>
+        <div class="col-md-3">
+            <input type="number" id="inputHarga" class="form-control" placeholder="Harga">
+        </div>
+        <div class="col-md-3">
+            <button onclick="simpanData()" class="btn btn-primary w-100" id="btnSimpan">Tambah Data</button>
+            <button onclick="batalEdit()" class="btn btn-secondary w-100 d-none" id="btnBatal">Batal</button>
+        </div>
+    </div>
+
+    <hr>
+
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>Nama Barang</th>
+                <th>Stok</th>
+                <th>Harga</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody id="tabelBody">
+            </tbody>
+    </table>
+    <div id="loading" class="text-center">Sedang memuat data...</div>
+</div>
+
+<script>
+    // --- GANTI URL DI BAWAH INI DENGAN URL ANDA ---
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyNSTGhTFvThCEbX-rHrmeUuhr5KLJVivxI9wFI8zKv3Wt1MKmCBu_2h3t4jESe1o3r/exec'; 
+    // ----------------------------------------------
+
+    // Fungsi dijalankan saat website pertama dibuka
+    document.addEventListener('DOMContentLoaded', loadData);
+
+    function loadData() {
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('tabelBody').innerHTML = '';
+
+        fetch(SCRIPT_URL + '?action=read')
+        .then(res => res.json())
+        .then(data => {
+            let html = '';
+            data.forEach(item => {
+                html += `
+                <tr>
+                    <td>${item.nama}</td>
+                    <td>${item.stok}</td>
+                    <td>Rp ${parseInt(item.harga).toLocaleString()}</td>
+                    <td>
+                        <button onclick="editData(${item.id}, '${item.nama}', '${item.stok}', '${item.harga}')" class="btn btn-warning btn-sm">Edit</button>
+                        <button onclick="hapusData(${item.id})" class="btn btn-danger btn-sm">Hapus</button>
+                    </td>
+                </tr>`;
+            });
+            document.getElementById('tabelBody').innerHTML = html;
+            document.getElementById('loading').style.display = 'none';
+        });
+    }
+
+    function simpanData() {
+        const id = document.getElementById('inputId').value;
+        const nama = document.getElementById('inputNama').value;
+        const stok = document.getElementById('inputStok').value;
+        const harga = document.getElementById('inputHarga').value;
+
+        if(!nama || !stok || !harga) {
+            Swal.fire('Error', 'Semua kolom harus diisi!', 'error');
+            return;
+        }
+
+        const tombol = document.getElementById('btnSimpan');
+        tombol.innerText = 'Menyimpan...';
+        tombol.disabled = true;
+
+        let actionUrl = '';
+        if (id) {
+            // Jika ada ID, berarti sedang Update
+            actionUrl = `${SCRIPT_URL}?action=update&id=${id}&nama=${nama}&stok=${stok}&harga=${harga}`;
+        } else {
+            // Jika tidak ada ID, berarti Insert baru
+            actionUrl = `${SCRIPT_URL}?action=insert&nama=${nama}&stok=${stok}&harga=${harga}`;
+        }
+
+        fetch(actionUrl)
+        .then(res => res.text())
+        .then(response => {
+            Swal.fire('Sukses', 'Data berhasil disimpan', 'success');
+            loadData(); // Refresh tabel
+            batalEdit(); // Reset form
+            tombol.innerText = 'Tambah Data';
+            tombol.disabled = false;
+        });
+    }
+
+    function editData(id, nama, stok, harga) {
+        document.getElementById('inputId').value = id;
+        document.getElementById('inputNama').value = nama;
+        document.getElementById('inputStok').value = stok;
+        document.getElementById('inputHarga').value = harga;
+        
+        document.getElementById('btnSimpan').innerText = 'Update Data';
+        document.getElementById('btnSimpan').classList.remove('btn-primary');
+        document.getElementById('btnSimpan').classList.add('btn-success');
+        document.getElementById('btnBatal').classList.remove('d-none');
+    }
+
+    function batalEdit() {
+        document.getElementById('inputId').value = '';
+        document.getElementById('inputNama').value = '';
+        document.getElementById('inputStok').value = '';
+        document.getElementById('inputHarga').value = '';
+
+        document.getElementById('btnSimpan').innerText = 'Tambah Data';
+        document.getElementById('btnSimpan').classList.add('btn-primary');
+        document.getElementById('btnSimpan').classList.remove('btn-success');
+        document.getElementById('btnBatal').classList.add('d-none');
+    }
+
+    function hapusData(id) {
+        Swal.fire({
+            title: 'Yakin hapus?',
+            text: "Data tidak bisa kembali!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Hapus!'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch(`${SCRIPT_URL}?action=delete&id=${id}`)
+                .then(res => res.text())
+                .then(response => {
+                    Swal.fire('Terhapus!', 'Data sudah dihapus.', 'success');
+                    loadData();
+                });
+            }
+        })
+    }
+</script>
+
+</body>
+</html>
